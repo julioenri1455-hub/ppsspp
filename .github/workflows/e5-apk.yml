@@ -1,0 +1,40 @@
+name: APK E5 Play
+on: workflow_dispatch
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Buscar tags oficiais
+        run: git fetch --tags --no-recurse-submodules https://github.com/hrydgard/ppsspp.git
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Ajustes E5 (nome, ID e somente 32 bits)
+        run: |
+          G=android/build.gradle.kts
+          S=android/res/values/strings.xml
+          sed -i 's/applicationId = "org\.ppsspp\.ppsspp"/applicationId = "org.ppsspp.e5play"/' $G
+          sed -i 's/listOf("armeabi-v7a", "arm64-v8a", "x86_64")/listOf("armeabi-v7a")/' $G
+          sed -i 's|<string name="app_name">PPSSPP</string>|<string name="app_name">PPSSPP E5 Play</string>|' $S
+          grep -q 'org.ppsspp.e5play' $G
+          grep -q 'listOf("armeabi-v7a"))' $G
+          grep -q 'PPSSPP E5 Play' $S
+
+      - name: Compilar
+        run: ./gradlew assembleNormalOptimized -PANDROID_VERSION_CODE=${{ github.run_number }} -PANDROID_VERSION_NAME=e5-teste-${{ github.run_number }} --stacktrace
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ppsspp-e5play
+          path: android/build/outputs/apk/normal/optimized/*.apk
+          if-no-files-found: error
