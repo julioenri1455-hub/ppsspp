@@ -30,6 +30,20 @@ jobs:
           grep -q 'listOf("armeabi-v7a"))' $G
           grep -q 'PPSSPP E5 Play' $S
 
+      - name: Otimizacoes E5 (padroes leves e ajuste para Cortex-A53)
+        run: |
+          C=Core/Config.cpp
+          sed -i 's/add_compile_options(-mfpu=neon)/add_compile_options(-mfpu=neon -mtune=cortex-a53)/' CMakeLists.txt
+          sed -i 's/g_Config, iFrameSkip), 0,/g_Config, iFrameSkip), 2,/' $C
+          sed -i 's/g_Config, bAutoFrameSkip), false,/g_Config, bAutoFrameSkip), true,/' $C
+          sed -i 's/g_Config, iAnisotropyLevel), 4,/g_Config, iAnisotropyLevel), 0,/' $C
+          sed -i 's/g_Config, iInternalResolution), &DefaultInternalResolution,/g_Config, iInternalResolution), 1,/' $C
+          grep -q 'mtune=cortex-a53' CMakeLists.txt
+          grep -q 'g_Config, iFrameSkip), 2,' $C
+          grep -q 'g_Config, bAutoFrameSkip), true,' $C
+          grep -q 'g_Config, iAnisotropyLevel), 0,' $C
+          grep -q 'g_Config, iInternalResolution), 1,' $C
+
       - name: Compilar
         run: ./gradlew assembleNormalOptimized -PANDROID_VERSION_CODE=${{ github.run_number }} -PANDROID_VERSION_NAME=e5-teste-${{ github.run_number }} --stacktrace
 
